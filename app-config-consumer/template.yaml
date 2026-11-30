@@ -12,8 +12,28 @@ Parameters:
     Default: "demo-app-config-pipeline"
     AllowedPattern: "^[a-z0-9][a-z0-9-]*[a-z0-9]$"
 
+  CodeSigningConfigArn:
+    Description: Asserts that lambdas are signed when deployed.
+    Type: String
+    Default: "none"
+
+  PermissionsBoundary:
+    Description: >
+      The ARN of the permissions boundary to apply when creating IAM roles.
+      Set by the pipeline at deploy time.
+    Type: String
+    Default: "none"
+  
+Conditions:
+  UseCodeSigning: !Not [!Equals [!Ref CodeSigningConfigArn, "none"]]
+  UsePermissionsBoundary: !Not [!Equals [!Ref PermissionsBoundary, "none"]]
+
 Globals:
   Function:
+    PermissionsBoundary: !If
+      - UsePermissionsBoundary
+      - !Ref PermissionsBoundary
+      - !Ref AWS::NoValue
     Timeout: 10
     MemorySize: 128
     Runtime: nodejs24.x
@@ -28,6 +48,10 @@ Resources:
     # checkov:skip=CKV_AWS_173: Environment variables contain only AppConfig IDs, no sensitive data requiring KMS encryption
     # checkov:skip=CKV_AWS_115: No concurrency limit required for this test/validation Lambda
     Properties:
+      CodeSigningConfigArn: !If
+      - UseCodeSigning
+      - !Ref CodeSigningConfigArn
+      - !Ref AWS::NoValue
       CodeUri: .
       Handler: src/handler.handler
       Policies:
