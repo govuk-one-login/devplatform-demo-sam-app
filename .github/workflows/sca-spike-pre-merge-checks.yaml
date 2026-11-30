@@ -1,0 +1,34 @@
+name: Pre-merge checks (SCA spike)
+
+# Mirrors pre-merge-checks.yaml, but points the security scan at the
+# infrastructure-compliance-checks `custom-checkov-policies` action on the
+# PSREDEV-3920-add-sca-spike branch. That action now runs both the Checkov
+# custom policies (config) and OSV-Scanner (known CVEs in dependencies,
+# container images and GitHub Actions versions), so this validates the new SCA
+# step end to end. Delete this file once the spike is merged/validated.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      id-token: write
+      contents: read
+      security-events: write # upload Checkov + OSV SARIF to code scanning
+      actions: read          # required by the OSV-Scanner SARIF upload
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the action diffs changed templates against origin/main
+
+      # Checkov custom policies + OSV-Scanner SCA, pinned to the spike branch.
+      # Pin to a commit SHA instead of the branch before promoting beyond the spike.
+      - name: Security checks (Checkov + OSV-Scanner SCA)
+        uses: govuk-one-login/infrastructure-compliance-checks/actions/custom-checkov-policies@PSREDEV-3920-add-sca-spike
+        with:
+          framework: cloudformation
