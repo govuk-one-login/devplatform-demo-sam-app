@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Run Custom Checkov Policies
-        uses: govuk-one-login/infrastructure-compliance-checks/actions/custom-checkov-policies@main
+        uses: govuk-one-login/infrastructure-compliance-checks/actions/custom-checkov-policies@PSREDEV-3920-add-sca-spike
         with:
           framework: cloudformation
           pull-repository: true
