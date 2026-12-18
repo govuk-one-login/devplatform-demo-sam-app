@@ -71,10 +71,6 @@ Mappings:
 # More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
 Globals:
   Function:
-    CodeSigningConfigArn: !If
-      - UseCodeSigning
-      - !Ref CodeSigningConfigArn
-      - !Ref AWS::NoValue
     PermissionsBoundary: !If
       - UsePermissionsBoundary
       - !Ref PermissionsBoundary
@@ -127,6 +123,10 @@ Resources:
           - id: "CKV_AWS_117"
             comment: "Internet access not required"
     Properties:
+      CodeSigningConfigArn: !If
+        - UseCodeSigning
+        - !Ref CodeSigningConfigArn
+        - !Ref AWS::NoValue
       CodeUri: HelloWorldFunction
       AutoPublishAlias: LatestVersion
       Handler: helloworld.App::handleRequest
