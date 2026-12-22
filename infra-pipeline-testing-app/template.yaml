@@ -13,6 +13,11 @@ Parameters:
     Type: String
     Default: "none"
 
+  VpcStackName:
+    Description: The VPC stack name in the account
+    Type: String
+    # Default: "vpc"
+
 Conditions:
   UseCodeSigning:
     Fn::Not:
@@ -35,8 +40,34 @@ Globals:
     Runtime: python3.12
 
 Resources:
+  LambdaEgressSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Permits outbound on port 443 from within the VPC to the internet.
+      SecurityGroupEgress:
+        - CidrIp: 0.0.0.0/0
+          Description: Allow to the wider internet on port 443
+          FromPort: 443
+          IpProtocol: tcp
+          ToPort: 443
+      VpcId:
+        Fn::ImportValue: !Sub "${VpcStackName}-VpcId"
+      # SecurityGroupIngress:
+      #   - CidrIp:
+      #       Fn::ImportValue: !Sub "${VpcStackName}-VpcCidr"
+      #     Description: Allow ingress traffic from vpc cidr to port 443
+      #     FromPort: 443
+      #     IpProtocol: tcp
+      #     ToPort: 443
+
   ToyLambdaFunction:
     Type: AWS::Serverless::Function
+    # checkov:skip=CKV_AWS_116: DLQ is not appropriate for a Lambda invoked by an HTTP API
+    Metadata:
+      checkov:
+        skip:
+          - id: "CKV_AWS_116"
+            comment: "DLQ is not appropriate for a Lambda invoked by an HTTP API"
     Properties:
       FunctionName: !Sub '${AWS::StackName}-toy-app'
       CodeUri: src/
@@ -45,12 +76,23 @@ Resources:
         - UseCodeSigning
         - !Ref CodeSigningConfigArn
         - !Ref AWS::NoValue
+      ReservedConcurrentExecutions: 5
+      VpcConfig:
+        SecurityGroupIds:
+          - !GetAtt LambdaEgressSecurityGroup.GroupId
+        SubnetIds:
+          - Fn::ImportValue: !Sub "${VpcStackName}-ProtectedSubnetIdA"
+          - Fn::ImportValue: !Sub "${VpcStackName}-ProtectedSubnetIdB"
+      # Policies:
+      #   - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       Events:
         ToyApp:
           Type: HttpApi
           Properties:
             Path: /
             Method: GET
+      Tags:
+        CheckovRulesToSkip: CKV_AWS_116
 
 Outputs:
   DemoAppUrl:
