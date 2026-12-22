@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Simple Python Favourite Toy Demo using Lambda Function URL
+Description: Simple Python Favourite Toy App for Infra Pipeline Testing 
 
 Parameters:
   CodeSigningConfigArn:
@@ -16,7 +16,6 @@ Parameters:
   VpcStackName:
     Description: The VPC stack name in the account
     Type: String
-    # Default: "vpc"
 
 Conditions:
   UseCodeSigning:
@@ -52,13 +51,6 @@ Resources:
           ToPort: 443
       VpcId:
         Fn::ImportValue: !Sub "${VpcStackName}-VpcId"
-      # SecurityGroupIngress:
-      #   - CidrIp:
-      #       Fn::ImportValue: !Sub "${VpcStackName}-VpcCidr"
-      #     Description: Allow ingress traffic from vpc cidr to port 443
-      #     FromPort: 443
-      #     IpProtocol: tcp
-      #     ToPort: 443
 
   ToyLambdaFunction:
     Type: AWS::Serverless::Function
@@ -83,8 +75,6 @@ Resources:
         SubnetIds:
           - Fn::ImportValue: !Sub "${VpcStackName}-ProtectedSubnetIdA"
           - Fn::ImportValue: !Sub "${VpcStackName}-ProtectedSubnetIdB"
-      # Policies:
-      #   - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       Events:
         ToyApp:
           Type: HttpApi
